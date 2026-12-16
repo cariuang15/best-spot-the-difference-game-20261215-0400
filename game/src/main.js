@@ -1,5 +1,5 @@
 // main.js — Dua Jendela Senja (Twin Windows at Dusk), a spot-the-
-// difference game in five hand-drawn Indonesian scenes.
+// difference game in six hand-drawn Indonesian scenes.
 //
 // Two near-identical pictures sit side by side. Click a difference on
 // either picture to ring it on both. Find them all before the light
@@ -50,6 +50,7 @@ const game = {
   rings: [],
   cross: { x: PANEL_W / 2, y: PANEL_H / 2, panel: 0, visible: false },
   hover: null,
+  zoom: false,
   shake: 0,
   lastTickSecond: -1,
   grade: '',
@@ -240,6 +241,7 @@ function pressButton(id) {
   else if (id === 'pause') game.mode = game.mode === 'pause' ? 'play' : 'pause';
   else if (id === 'restart') startLevel(game.levelIndex, true);
   else if (id === 'menu') game.mode = 'menu';
+  else if (id === 'zoom') game.zoom = !game.zoom;
   else if (id === 'mute') setMuted(!isMuted());
   else if (id === 'start') startLevel(0);
   else if (id === 'next') startLevel(Math.min(LEVELS.length - 1, game.levelIndex + 1), true);
@@ -255,6 +257,7 @@ window.addEventListener('keydown', (event) => {
     if (game.mode === 'play' || game.mode === 'pause') pressButton('pause');
   } else if (k === 'r' && game.mode !== 'menu') startLevel(game.levelIndex, true);
   else if (k === 'm') setMuted(!isMuted());
+  else if (k === 'z') game.zoom = !game.zoom;
   else if (k === 'enter' || k === ' ') {
     if (game.mode === 'menu') startLevel(0);
     else if (game.mode === 'complete') pressButton('next');
@@ -275,7 +278,7 @@ window.addEventListener('keydown', (event) => {
     game.cross.panel = 1 - game.cross.panel;
     game.cross.visible = true;
     event.preventDefault();
-  } else if (/^[1-5]$/.test(k) && game.mode === 'menu') {
+  } else if (/^[1-6]$/.test(k) && game.mode === 'menu') {
     startLevel(Number(k) - 1);
   }
 });
@@ -317,6 +320,8 @@ function drawHeader() {
   text(ctx, `SCORE ${game.score}`, W - 36, 34, 24, '#ffffff', 'right', 800);
   if (game.combo >= 2 && game.mode === 'play') {
     text(ctx, `COMBO x${game.combo}`, W - 36, 62, 17, '#7fd1c0', 'right', 800);
+    fillRR(ctx, W - 156, 72, 120, 7, 4, 'rgba(255,255,255,0.16)');
+    fillRR(ctx, W - 156, 72, 120 * Math.max(0, game.comboTimer / 6), 7, 4, '#7fd1c0');
   } else {
     text(ctx, `best ${game.best}`, W - 36, 62, 15, '#cbb8e8', 'right', 600);
   }
@@ -386,11 +391,12 @@ function drawFooter() {
   buttons.length = 0;
   const y = 612;
   const defs = [
-    ['hint', `💡 Hint (H) · ${game.hints} left`, 210, game.hints <= 0 || game.mode !== 'play'],
-    ['pause', game.mode === 'pause' ? '▶ Resume (P)' : '⏸ Pause (P)', 170, false],
-    ['restart', '↻ Restart (R)', 170, false],
-    ['menu', '☰ Scenes', 150, false],
-    ['mute', isMuted() ? '🔇 Sound off' : '🔊 Sound on', 170, false],
+    ['hint', `💡 Hint (H) · ${game.hints} left`, 176, game.hints <= 0 || game.mode !== 'play'],
+    ['zoom', game.zoom ? '🔍 Zoom on (Z)' : '🔍 Zoom (Z)', 146, false],
+    ['pause', game.mode === 'pause' ? '▶ Resume (P)' : '⏸ Pause (P)', 146, false],
+    ['restart', '↻ Restart (R)', 142, false],
+    ['menu', '☰ Scenes', 122, false],
+    ['mute', isMuted() ? '🔇 Sound off' : '🔊 Sound on', 142, false],
   ];
   let x = 36;
   for (const [id, label, w, disabled] of defs) {
@@ -403,7 +409,7 @@ function drawFooter() {
     ctx.stroke();
     text(ctx, label, x + w / 2, y + 24, 17, disabled ? '#9a8ab8' : '#ffffff', 'center', 700);
     button(id, x, y, w, 46, label, { disabled });
-    x += w + 14;
+    x += w + 8;
   }
   // scene dots
   LEVELS.forEach((lv, i) => {
@@ -417,7 +423,7 @@ function drawFooter() {
     fillRR(ctx, W / 2 - 320, 668, 640, 38, 19, 'rgba(29,20,56,0.88)');
     text(ctx, game.message, W / 2, 688, 18, '#ffe9bd', 'center', 700);
   } else {
-    text(ctx, 'Click a difference on either picture · wrong clicks cost 5 seconds · arrows + Enter also work',
+    text(ctx, 'Click a difference on either picture · wrong clicks cost 5 seconds · Z opens the 2x zoom lens',
       W / 2, 688, 15, '#a894cc', 'center', 600);
   }
 }
@@ -436,6 +442,44 @@ function drawCrosshair() {
   line(ctx, x, y - 26, x, y - 9, 'rgba(255,216,115,0.95)', 2.4);
   line(ctx, x, y + 9, x, y + 26, 'rgba(255,216,115,0.95)', 2.4);
   circle(ctx, x, y, 2.6, '#ffd873');
+}
+
+// Magnifier: a 2x lens over the crosshair, so small differences can be
+// inspected closely without guessing. Toggle with Z or the Zoom button.
+function drawLens() {
+  if (!game.zoom || game.mode !== 'play' || !game.cross.visible) return;
+  const panelX = game.cross.panel === 0 ? LEFT_X : RIGHT_X;
+  const changed = game.cross.panel === 0 ? new Set() : new Set(level().diffs.map((d) => d.id));
+  const cx = panelX + game.cross.x;
+  const cy = PANEL_Y + game.cross.y;
+  const R = 92;
+  const Z = 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#241a44';
+  ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  ctx.translate(cx, cy);
+  ctx.scale(Z, Z);
+  ctx.translate(-game.cross.x, -game.cross.y);
+  level().draw(ctx, (id) => changed.has(id));
+  for (const d of level().diffs) {
+    if (!game.found.has(d.id)) continue;
+    ctx.strokeStyle = '#7fd1c0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r - 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#ffd873';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+  line(ctx, cx + R * 0.72, cy + R * 0.72, cx + R * 1.18, cy + R * 1.18, '#8a5a34', 13);
+  text(ctx, '2x', cx, cy - R + 18, 16, '#ffd873', 'center', 800);
 }
 
 function drawEffects(dt) {
@@ -485,21 +529,21 @@ function drawMenu() {
   buttons.length = 0;
   drawPanel(LEFT_X, new Set(), 'ORIGINAL');
   drawPanel(RIGHT_X, new Set(level().diffs.map((d) => d.id)), 'CHANGED');
-  const { x, y } = overlayPanel(760, 520);
+  const { x, y } = overlayPanel(760, 556);
   text(ctx, 'DUA JENDELA SENJA', W / 2, y + 58, 44, '#ffd873', 'center', 800);
   text(ctx, 'Twin Windows at Dusk', W / 2, y + 96, 21, '#cbb8e8', 'center', 600);
   text(ctx, 'Two pictures, almost the same. Ring every difference', W / 2, y + 136, 19, '#ffffff', 'center', 600);
   text(ctx, 'on either side before the light runs out.', W / 2, y + 162, 19, '#ffffff', 'center', 600);
   LEVELS.forEach((lv, i) => {
-    const by = y + 192 + i * 44;
+    const by = y + 188 + i * 42;
     const locked = i + 1 > game.unlocked;
-    fillRR(ctx, x + 90, by, 580, 38, 12, i === 0 ? 'rgba(246,179,82,0.28)' : 'rgba(255,255,255,0.09)');
+    fillRR(ctx, x + 90, by, 580, 36, 12, i === 0 ? 'rgba(246,179,82,0.28)' : 'rgba(255,255,255,0.09)');
     text(ctx, `${i + 1}.  ${lv.name} — ${lv.english}`, x + 112, by + 20, 18, '#ffffff', 'left', 700);
     text(ctx, locked ? '🔒' : `${lv.diffs.length} differences`, x + 648, by + 20, 16, '#ffd873', 'right', 700);
-    if (!locked) button(`level-${i}`, x + 90, by, 580, 38, lv.english);
+    if (!locked) button(`level-${i}`, x + 90, by, 580, 36, lv.english);
   });
-  bigButton('start', W / 2 - 150, y + 424, 300, '▶  Start the hunt');
-  text(ctx, 'Click / tap · H hint · P pause · arrows + Enter · M sound', W / 2, y + 500, 15, '#a894cc', 'center', 600);
+  bigButton('start', W / 2 - 150, y + 452, 300, '▶  Start the hunt');
+  text(ctx, 'Click / tap · H hint · Z zoom lens · P pause · arrows + Enter · M sound', W / 2, y + 530, 15, '#a894cc', 'center', 600);
 }
 
 function drawEndCard() {
@@ -545,6 +589,7 @@ function draw(dt) {
   circle(ctx, W / 2, PANEL_Y + PANEL_H / 2, 24, '#f6b352');
   text(ctx, '≠', W / 2, PANEL_Y + PANEL_H / 2 + 1, 30, '#3a2758', 'center', 800);
   drawCrosshair();
+  drawLens();
   drawEffects(dt);
   drawFooter();
   if (game.mode === 'pause') { buttons.length = 0; drawPause(); }
@@ -591,8 +636,8 @@ window.addEventListener('resize', resize);
 resize();
 
 // Screenshot states: honest mid-game moments, frozen for the dossier.
-if (shot === 'play' || shot === 'market' || shot === 'village' || shot === 'aquarium' || shot === 'bakery' || shot === 'complete') {
-  const index = { market: 1, village: 2, aquarium: 3, bakery: 4 }[shot] || 0;
+if (shot === 'play' || shot === 'market' || shot === 'village' || shot === 'aquarium' || shot === 'bakery' || shot === 'park' || shot === 'complete') {
+  const index = { market: 1, village: 2, aquarium: 3, bakery: 4, park: 5 }[shot] || 0;
   startLevel(index);
   const preset = {
     play: { found: ['sail', 'lamp', 'cat', 'bulb'], score: 475, time: 107, hints: 2, msg: 'The dock cat is gone  +125' },
@@ -600,6 +645,7 @@ if (shot === 'play' || shot === 'market' || shot === 'village' || shot === 'aqua
     aquarium: { found: ['fish', 'turtle', 'chest', 'crab', 'jelly'], score: 1625, time: 88, hints: 1, msg: 'The treasure chest closed  +175' },
     village: { found: ['snow', 'goat', 'flag'], score: 700, time: 101, hints: 2, msg: 'The goat wandered away  +125' },
     bakery: { found: ['croissant', 'cat', 'door', 'clock'], score: 1900, time: 94, hints: 2, msg: 'The window cat woke and left  +150' },
+    park: { found: ['kite', 'bulb', 'dog', 'cart'], score: 2100, time: 102, hints: 2, msg: 'The kite is gone  +175' },
     complete: { found: LEVELS[0].diffs.map((d) => d.id), score: 1480, time: 63, hints: 2, msg: '' },
   }[shot];
   game.found = new Set(preset.found);
@@ -610,9 +656,10 @@ if (shot === 'play' || shot === 'market' || shot === 'village' || shot === 'aqua
   game.combo = 3;
   game.message = preset.msg;
   game.messageTimer = 99;
-  game.cross.visible = shot === 'play';
-  game.cross.x = 356;
-  game.cross.y = 234;
+  game.cross.visible = shot === 'play' || shot === 'park';
+  game.zoom = shot === 'park';
+  game.cross.x = shot === 'park' ? 280 : 356;
+  game.cross.y = shot === 'park' ? 366 : 234;
   game.cross.panel = 1;
   if (shot === 'complete') {
     game.grade = 'A';

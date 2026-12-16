@@ -3,10 +3,10 @@
 // The game is this directory's game/ folder: plain static files a desktop browser
 // loads offline (game/index.html and its ES modules, no library, no network
 // request, every scene drawn with canvas paths). Two near-identical pictures sit
-// side by side across five Indonesian scenes — harbour, night market, mountain
-// village, aquarium, bakery street — and the player rings each difference on
+// side by side across six Indonesian scenes — harbour, night market, mountain
+// village, aquarium, bakery street, city park — and the player rings each difference on
 // either picture before the light runs out, with a remaining counter, combo
-// scoring, lantern hints and an S/A/B/C grade per scene. This program hands the
+// scoring, a 2x zoom lens, lantern hints and an S/A/B/C grade per scene. This program hands the
 // game in: it copies game/ and screenshots/ from beside this file to /output and
 // writes /output/dossier.json, the summary the judge reads, with the vendored
 // make.fun library.

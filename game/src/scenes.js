@@ -706,6 +706,111 @@ function drawBakery(ctx, A) {
   lantern(ctx, 528, 316, 14, A('lamp') ? '#8a94a8' : '#f6b352', !A('lamp'));
 }
 
+// ---------------------------------------------------------------- park
+function drawPark(ctx, A) {
+  sky(ctx, PANEL_W, PANEL_H, [[0, '#2c3a6e'], [0.5, '#7a4a7e'], [0.78, '#e2703a']]);
+  circle(ctx, 92, 74, 26, '#f3e6d4');
+  circle(ctx, 104, 66, 22, '#4a3a72');
+  for (let i = 0; i < 26; i++) star(ctx, (i * 211) % 540 + 10, (i * 47) % 120 + 8, 2.4, 'rgba(255,240,200,0.7)');
+  cloud(ctx, 330, 58, 0.9, 'rgba(255,190,170,0.55)');
+  cloud(ctx, 490, 92, 0.75, 'rgba(240,170,180,0.5)');
+  bird(ctx, 210, 86, 0.9, '#2e2438');
+  if (!A('bird')) bird(ctx, 258, 104, 0.8, '#2e2438');
+  // skyline behind the trees
+  const towers = [[18, 150, 54, 150], [84, 118, 62, 182], [392, 132, 58, 168], [462, 104, 66, 196]];
+  for (const [x, y, w, h] of towers) {
+    fillRR(ctx, x, y, w, h, 4, '#3a2c58');
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++)
+      windowLit(ctx, x + 9 + c * (w / 3), y + 16 + r * 30, 11, 14,
+        (r * 3 + c) % 3 ? '#ffd873' : '#574a7a');
+  }
+  if (A('towerwindow')) windowLit(ctx, 486, 150, 11, 14, '#574a7a');
+  else windowLit(ctx, 486, 150, 11, 14, '#ffd873');
+  // lawn and path
+  ctx.fillStyle = '#2e6f4e';
+  ctx.fillRect(0, 298, PANEL_W, 162);
+  ctx.fillStyle = '#35855c';
+  ctx.fillRect(0, 298, PANEL_W, 26);
+  poly(ctx, [[238, 460], [322, 460], [298, 316], [262, 316]], '#c9a15c');
+  poly(ctx, [[252, 460], [308, 460], [292, 330], [268, 330]], '#dcb877');
+  // big trees
+  tree(ctx, 92, 372, 150, '#2e7d5b');
+  tree(ctx, 470, 378, 140, '#2e7d5b');
+  tree(ctx, 188, 348, 96, '#35855c');
+  if (!A('tree')) tree(ctx, 372, 352, 92, '#35855c');
+  // string lights between the big trees
+  ctx.strokeStyle = 'rgba(30,20,45,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(92, 252);
+  ctx.quadraticCurveTo(280, 312, 470, 258);
+  ctx.stroke();
+  const bulbs = [[150, 272], [212, 286], [280, 290], [348, 284], [410, 272]];
+  bulbs.forEach(([x, y], i) => {
+    if (A('bulb') && i === 2) return;
+    lantern(ctx, x, y + 12, 10, i % 2 ? '#e88bb0' : '#f6b352');
+  });
+  // fountain
+  ellipse(ctx, 280, 402, 86, 20, '#7a8aa8');
+  ellipse(ctx, 280, 398, 76, 16, '#5ab0c9');
+  fillRR(ctx, 270, 348, 20, 46, 6, '#8a9ab8');
+  ellipse(ctx, 280, 350, 34, 9, '#7a8aa8');
+  ctx.strokeStyle = 'rgba(190,235,250,0.9)';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  const jets = A('jet') ? 3 : 5;
+  for (let i = 0; i < jets; i++) {
+    const dx = (i - (jets - 1) / 2) * 22;
+    ctx.beginPath();
+    ctx.moveTo(280, 338);
+    ctx.quadraticCurveTo(280 + dx * 1.6, 306, 280 + dx * 2.4, 394);
+    ctx.stroke();
+  }
+  circle(ctx, 280, 334, 7, '#bfe9fa');
+  // benches, people, dog
+  for (const bx of [96, 404]) {
+    fillRR(ctx, bx, 404, 76, 10, 4, '#8a5a34');
+    fillRR(ctx, bx, 386, 76, 9, 4, '#9c6a3c');
+    line(ctx, bx + 8, 414, bx + 8, 436, '#4a2f1a', 6);
+    line(ctx, bx + 68, 414, bx + 68, 436, '#4a2f1a', 6);
+  }
+  person(ctx, 126, 436, 62, A('coat') ? '#2e8b8b' : '#d9534f', '#c98a5e', '#f6b352');
+  person(ctx, 438, 436, 62, '#7a4a9c', '#f2c49b', A('hat') ? null : '#e88bb0');
+  if (!A('dog')) {
+    ellipse(ctx, 196, 432, 24, 13, '#e8b34b');
+    circle(ctx, 220, 420, 11, '#e8b34b');
+    poly(ctx, [[214, 412], [222, 398], [228, 414]], '#c98a3e');
+    line(ctx, 174, 426, 160, 412, '#e8b34b', 6);
+    line(ctx, 184, 442, 184, 454, '#c98a3e', 6);
+    line(ctx, 208, 442, 208, 454, '#c98a3e', 6);
+    circle(ctx, 224, 418, 2.6, '#2e2438');
+  }
+  // kite, ice-cream cart, flowers
+  if (!A('kite')) {
+    poly(ctx, [[356, 128], [380, 154], [356, 186], [332, 154]], '#e88bb0');
+    poly(ctx, [[356, 128], [380, 154], [356, 154]], '#ffd873');
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(356, 186);
+    ctx.quadraticCurveTo(330, 250, 300, 330);
+    ctx.stroke();
+  }
+  fillRR(ctx, 492, 384, 56, 44, 6, '#f3e6d4');
+  poly(ctx, [[486, 384], [520, 356], [554, 384]], A('cart') ? '#2e8b8b' : '#d9534f');
+  circle(ctx, 506, 434, 9, '#33304a');
+  circle(ctx, 536, 434, 9, '#33304a');
+  text(ctx, 'ES', 520, 408, 17, '#d9534f', 'center', 800);
+  const flowerCols = ['#e88bb0', '#ffd873', '#ffffff', '#e2703a'];
+  for (let i = 0; i < 14; i++) {
+    const x = 26 + (i * 83) % 510;
+    const y = 440 + (i * 29) % 16;
+    circle(ctx, x, y, 5, A('flower') && i === 5 ? '#7a4a9c' : flowerCols[i % 4]);
+  }
+  lantern(ctx, 40, 330, 12, '#f6b352');
+  line(ctx, 40, 342, 40, 420, '#33304a', 6);
+}
+
 // ------------------------------------------------------------ level list
 // Difficulty rises by count and by subtlety: early differences change a
 // whole sail or a cat; later ones move clock hands and thin out bubbles.
@@ -799,6 +904,25 @@ export const LEVELS = [
       { id: 'door', x: 403, y: 332, r: 44, label: 'The bakery door changed colour' },
       { id: 'flowers', x: 170, y: 374, r: 38, label: 'The basket flowers changed colour' },
       { id: 'planter', x: 464, y: 386, r: 40, label: 'The planter lost its flowers' },
+    ],
+  },
+  {
+    id: 'park',
+    name: 'Taman Kota',
+    english: 'City Park at Dusk',
+    time: 180,
+    draw: drawPark,
+    diffs: [
+      { id: 'bird', x: 258, y: 104, r: 36, label: 'A bird has flown away' },
+      { id: 'kite', x: 356, y: 154, r: 42, label: 'The kite is gone' },
+      { id: 'towerwindow', x: 491, y: 157, r: 32, label: 'A tower window went dark' },
+      { id: 'bulb', x: 280, y: 302, r: 36, label: 'A string light went missing' },
+      { id: 'tree', x: 372, y: 322, r: 44, label: 'A small tree is missing' },
+      { id: 'jet', x: 280, y: 352, r: 44, label: 'The fountain lost two jets' },
+      { id: 'cart', x: 520, y: 372, r: 38, label: 'The ice-cream cart roof changed colour' },
+      { id: 'coat', x: 126, y: 404, r: 38, label: 'Her coat changed colour' },
+      { id: 'hat', x: 438, y: 404, r: 36, label: 'She lost her pink hat' },
+      { id: 'dog', x: 196, y: 428, r: 40, label: 'The little dog ran off' },
     ],
   },
 ];
